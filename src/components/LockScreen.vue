@@ -4,7 +4,7 @@
       <ShieldCheck :size="32" color="#fff" />
     </div>
     <div>
-      <div class="lock-title">待办事项管理系统</div>
+      <div class="lock-title">TaskFlow 智能任务管理系统</div>
       <div class="lock-sub">请输入 PIN 码解锁</div>
     </div>
     <div class="pin-dots">
