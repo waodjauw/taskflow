@@ -47,7 +47,13 @@ export function useClaudeAI() {
         })(),
       })
         .then(async (response) => {
-          if (!response.ok) throw new Error("请求失败");
+          if (!response.ok) {
+            // 显示服务端给的中文原因（如 429 限流）；4xx 是请求本身的问题，重试也没用
+            const err = await response.json().catch(() => ({}));
+            const e = new Error(err.error || "请求失败");
+            e.noRetry = response.status >= 400 && response.status < 500;
+            throw e;
+          }
 
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
@@ -91,7 +97,7 @@ export function useClaudeAI() {
         })
         .catch((e) => {
           if (aborted) return;
-          if (retries < MAX_RETRIES) {
+          if (!e.noRetry && retries < MAX_RETRIES) {
             retries++;
             setTimeout(() => connect(lastCharCount), 1000 * retries);
           } else {

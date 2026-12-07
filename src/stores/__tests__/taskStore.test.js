@@ -49,7 +49,9 @@ describe('taskStore', () => {
   describe('filteredTasks', () => {
     it('filters by today nav', () => {
       const store = useTaskStore()
-      const today = new Date().toISOString().slice(0, 16)
+      // 用本地时间（isToday 按本地日期比较）；toISOString 是 UTC，东八区 0–8 点会算成昨天
+      const now = new Date()
+      const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
       store.addTask({ title: '今天任务', cat: 'work', priority: 'high', deadline: today })
       store.addTask({ title: '未来任务', cat: 'work', priority: 'low', deadline: '2099-01-01T00:00' })
       store.activeNav = 'today'

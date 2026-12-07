@@ -24,6 +24,8 @@ Default PIN is `1234`. PIN is stored in plain text in `localStorage` — it's a 
 
 ## Backend
 
+Production backend is **Cloudflare Pages Functions** (`functions/api/ai/*.js`, config in `wrangler.toml`, project `yiming-taskflow`). The Express server is kept for local dev / Render. Both import `shared/ai.js` (prompts, DeepSeek call, JSON extraction, SSE delta parsing) — change prompts there, not in either backend, so the two stay byte-for-byte identical. `functions/api/ai/_middleware.js` adds body-size limit (413) and per-IP rate limit via KV binding `RATE_LIMIT` (429, default 20/hour). Local Cloudflare: `npm run dev:cf` (needs `.dev.vars`); e2e: `npm run test:e2e:cf` (uses `scripts/mock-deepseek.js`). Both backends honor `DEEPSEEK_API_URL` to point at a mock.
+
 An Express server (`server/index.js`) runs on port 3001 and provides:
 - `POST /api/ai/parse-task` — natural language → structured task object (DeepSeek API)
 - `POST /api/ai/breakdown` — goal → subtask list (DeepSeek API)
@@ -145,6 +147,8 @@ Three AI-powered features backed by DeepSeek API:
 ### CI/CD
 
 `.github/workflows/deploy.yml`: on push to main → `npm install` → `vitest run` → `vite build` (with `BASE_PATH=/taskflow/`) → deploy to GitHub Pages via `actions/deploy-pages`.
+
+`.github/workflows/deploy-cloudflare.yml`: on push to main → build → `wrangler pages deploy --branch main`. Skipped (not failed) when the `CLOUDFLARE_API_TOKEN` secret is absent.
 
 Render auto-deploys from main branch: `npm install` → `npm run build` → `npm start`.
 

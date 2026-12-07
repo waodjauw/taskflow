@@ -12,7 +12,11 @@
     "start": "node server/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev:cf": "npm run build && wrangler pages dev dist",
+    "test:e2e:cf": "playwright test -c playwright.cloudflare.config.js",
+    "mock:deepseek": "node scripts/mock-deepseek.js",
+    "deploy:cf": "npm run build && wrangler pages deploy --branch main"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -32,6 +36,7 @@
     "concurrently": "^10.0.3",
     "jsdom": "^29.1.1",
     "vite": "^5.2.0",
-    "vitest": "^4.1.9"
+    "vitest": "^4.1.9",
+    "wrangler": "^4.171.1"
   }
 }

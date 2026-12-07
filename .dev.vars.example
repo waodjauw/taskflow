@@ -1,0 +1,4 @@
+# 复制成 .dev.vars（已 gitignore），给 `wrangler pages dev` 用
+DEEPSEEK_API_KEY=sk-...
+# 可选：把 DeepSeek 地址指向本地 mock（scripts/mock-deepseek.js）
+# DEEPSEEK_API_URL=http://127.0.0.1:9876/v1/chat/completions
