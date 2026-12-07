@@ -94,7 +94,7 @@ npx wrangler pages secret put DEEPSEEK_API_KEY --project-name yiming-taskflow
 npm run deploy:cf    # = vite build && wrangler pages deploy --branch main
 ```
 
-也可以交给 GitHub Actions（`.github/workflows/deploy-cloudflare.yml`）：在仓库 Settings → Secrets 里配 `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`，push 到 main 就自动部署；没配这两个 secret 时该 workflow 自动跳过，不影响 CI。
+GitHub Actions 自动部署 Cloudflare 的 workflow 还没合进来（推送 `.github/workflows/` 下的文件需要带 `workflow` 权限的 GitHub token），目前用上面的命令手动部署。
 
 线上限制（`wrangler.toml` 的 `[vars]` 可调）：AI 接口按 IP 每小时最多 20 次（三个接口合计），请求体上限 100 KB，超限分别返回 429 / 413 和中文提示。
 
@@ -144,8 +144,7 @@ taskflow/
 ├── e2e/                            # Playwright E2E（Vite + Express）
 ├── e2e-cloudflare/                 # Playwright E2E（wrangler pages dev + mock DeepSeek）
 ├── .github/workflows/
-│   ├── deploy.yml                  # 测试 → 构建 → 部署 GitHub Pages
-│   └── deploy-cloudflare.yml       # 测试 → 构建 → 部署 Cloudflare Pages（没配 token 自动跳过）
+│   └── deploy.yml                  # 测试 → 构建 → 部署 GitHub Pages
 ```
 
 ## 产品要点
@@ -184,7 +183,8 @@ taskflow/
 - 自然语言创建：输入一段话 → LLM 解析为结构化任务 → 表单预填 → 确认保存
 - AI 拆解：输入大目标 → LLM 拆解为 3-6 个子任务 → 勾选批量添加
 - 周报生成：本周任务数据 → SSE 流式生成 Markdown → 打字机效果 + 一键复制
-- 周报断流重连：前端最多自动重试 2 次，并带上 `lastCharCount`（已收到的字数），服务端重新生成时跳过这部分，避免内容重复
+- 周报断流重连：前端最多自动重试 2 次。重新请求时模型生成的是另一篇文本，没法接着上次续写，所以重连前先清空已显示的内容、提示「连接中断，正在重新生成」，再从头完整显示新的一篇
+- 关闭周报弹窗（或重新打开、点「重新生成」）会 `abort()` 正在进行的请求并取消待触发的重试，旧流的数据不会再写进新内容；服务端感知到浏览器断开后也会停止向 DeepSeek 拉流
 
 ### 双布局
 

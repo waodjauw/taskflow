@@ -4,6 +4,8 @@
 //
 // 测试控制接口：
 //   POST /__mock/config {"failStreams":1,"failAfterChunks":3}  接下来 1 次流式请求发 3 块后直接掐断连接
+//   POST /__mock/config {"varyText":true}                      每次流式生成的标题带"第 N 次生成"，模拟真实模型每次输出都不一样
+//   POST /__mock/config {"chunkDelayMs":300}                   流式输出每块之间的间隔（默认 60ms，或环境变量 MOCK_CHUNK_DELAY_MS）
 //   POST /__mock/config {"failStatus":500}                      接下来所有请求返回 500（传 0 取消）
 //   GET  /__mock/stats                                          看收到了几次请求、最后一次请求体
 //   POST /__mock/reset                                          清空计数和配置
@@ -76,7 +78,10 @@ const server = http.createServer(async (req, res) => {
   if (failThis) config.failStreams--;
   res.writeHead(200, { "Content-Type": "text/event-stream" });
   let sent = 0;
-  for (const piece of REPORT_CHUNKS) {
+  const chunks = config.varyText
+    ? [`## 本周总结（第 ${stats.streams} 次生成）\n\n`, ...REPORT_CHUNKS.slice(1)]
+    : REPORT_CHUNKS;
+  for (const piece of chunks) {
     if (failThis && sent >= (config.failAfterChunks ?? 2)) {
       res.socket.destroy(); // 模拟上游中途断流
       return;
@@ -87,7 +92,7 @@ const server = http.createServer(async (req, res) => {
     await sleep(5);
     res.write(line.slice(10));
     sent++;
-    await sleep(Number(process.env.MOCK_CHUNK_DELAY_MS ?? 60));
+    await sleep(config.chunkDelayMs ?? Number(process.env.MOCK_CHUNK_DELAY_MS ?? 60));
   }
   res.end("data: [DONE]\n\n");
 });

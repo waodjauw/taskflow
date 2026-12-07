@@ -173,10 +173,10 @@ describe('weekly-report (SSE)', () => {
     expect(await readEvents(weeklyReport({ ...ctx(), data: { body: {} } }))).toEqual([{ error: 'AI 生成中断: Authentication Fails' }])
   })
 
-  it('重连时带 lastCharCount → 跳过已发过的字', async () => {
+  it('请求里带了 lastCharCount（旧版前端）也照样从头完整输出，不跳字', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(upstreamStream([sse(['abc', 'defg'])]))))
     const events = await readEvents(weeklyReport({ ...ctx(), data: { body: { lastCharCount: 5 } } }))
-    expect(events).toEqual([{ chunk: 'fg' }, { done: true }])
+    expect(events).toEqual([{ chunk: 'abc' }, { chunk: 'defg' }, { done: true }])
   })
 
   it('浏览器断开 → 取消对 DeepSeek 的请求（不再浪费 token）', async () => {

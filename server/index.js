@@ -36,7 +36,7 @@ for (const name of ["parse-task", "breakdown"]) {
 
 // POST /api/ai/weekly-report — SSE 流式 Markdown 周报
 app.post("/api/ai/weekly-report", async (req, res) => {
-  const { tasks, stats, lastCharCount } = weeklyReportInput(req.body);
+  const { tasks, stats } = weeklyReportInput(req.body);
 
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
@@ -59,7 +59,7 @@ app.post("/api/ai/weekly-report", async (req, res) => {
       signal: upstreamAbort.signal,
     });
 
-    const parser = createDeltaParser({ skipChars: lastCharCount });
+    const parser = createDeltaParser();
     const reader = response.body.getReader();
     while (true) {
       const { done, value } = await reader.read();

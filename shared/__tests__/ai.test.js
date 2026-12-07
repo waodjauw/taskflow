@@ -51,18 +51,15 @@ describe('createDeltaParser', () => {
     const p = createDeltaParser()
     expect([...p.push(enc(delta('a').trim())), ...p.flush()]).toEqual(['a'])
   })
-
-  it('skipChars：重连时跳过前端已经收到的字数', () => {
-    const p = createDeltaParser({ skipChars: 4 })
-    const out = [...p.push(enc(delta('abc') + delta('defg') + delta('h'))), ...p.flush()]
-    expect(out).toEqual(['efg', 'h'])
-  })
 })
 
 describe('weeklyReportInput', () => {
-  it('清洗输入', () => {
-    expect(weeklyReportInput({ tasks: 'x', stats: null, lastCharCount: '12.7' })).toEqual({ tasks: [], stats: {}, lastCharCount: 12 })
-    expect(weeklyReportInput({ lastCharCount: -3 }).lastCharCount).toBe(0)
+  it('清洗输入；旧版前端带的 lastCharCount 直接忽略（重连一律从头完整生成）', () => {
+    expect(weeklyReportInput({ tasks: 'x', stats: null })).toEqual({ tasks: [], stats: {} })
+    expect(weeklyReportInput({ tasks: [{ title: 'a' }, null], stats: { total: 1 }, lastCharCount: 12 })).toEqual({
+      tasks: [{ title: 'a' }],
+      stats: { total: 1 },
+    })
   })
   it('prompt 里带任务状态', () => {
     const now = new Date('2026-12-08T00:00:00Z')

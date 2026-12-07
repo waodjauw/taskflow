@@ -18,7 +18,7 @@
           <div class="report-content" ref="reportEl">
             <div v-if="loading && !content" style="text-align:center;padding:32px 0;">
               <Loader :size="28" class="spin" style="color:var(--accent);margin-bottom:12px;" />
-              <div style="color:var(--text-muted);font-size:13px;">正在生成周报…</div>
+              <div class="report-status" style="color:var(--text-muted);font-size:13px;">{{ notice || '正在生成周报…' }}</div>
             </div>
             <div v-html="renderedContent" v-if="content"></div>
             <span v-if="streaming" class="report-cursor"></span>
@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useTaskStore } from '../../stores/taskStore.js'
 import { useClaudeAI } from '../../composables/useClaudeAI.js'
 import { isThisWeek } from '../../utils/helpers.js'
@@ -58,8 +58,15 @@ const content = ref('')
 const streaming = ref(false)
 const loading = ref(false)
 const error = ref('')
+const notice = ref('') // 断流重连时的提示
 const reportEl = ref(null)
-let cancelStream = null
+let cancelStream = null // 当前这条流的 cancel()；同一时刻只允许一条流往 content 里写
+
+// 中止正在进行的请求（以及还没触发的重试），旧流之后不会再回调
+function stopStream() {
+  if (cancelStream) cancelStream()
+  cancelStream = null
+}
 
 const renderedContent = computed(() => {
   if (!content.value) return ''
@@ -70,19 +77,24 @@ watch(() => props.modelValue, (val) => {
   if (val) {
     startGenerate()
   } else {
-    if (cancelStream) cancelStream()
+    stopStream()
     streaming.value = false
+    loading.value = false
   }
 })
 
+onBeforeUnmount(stopStream)
+
 function close() {
-  if (cancelStream) cancelStream()
+  stopStream()
   emit('update:modelValue', false)
 }
 
 function startGenerate() {
+  stopStream() // 重新打开 / 点「重新生成」时，先停掉上一条流
   content.value = ''
   error.value = ''
+  notice.value = ''
   streaming.value = true
   loading.value = true
 
@@ -104,6 +116,12 @@ function startGenerate() {
           reportEl.value.scrollTop = reportEl.value.scrollHeight
         }
       })
+    },
+    onRetry() {
+      // 重连会让模型重新生成一篇不同的周报，不能接在旧内容后面：先清空，再从头显示
+      content.value = ''
+      notice.value = '连接中断，正在重新生成…'
+      loading.value = true
     },
     onDone() {
       streaming.value = false

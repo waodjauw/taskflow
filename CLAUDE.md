@@ -126,7 +126,7 @@ Legacy key `taskflow_data_v3` migration is handled once in `main.js` before Pini
 - `useToast.js` — `toastService.showToast(text, type)`. Used by reminders, store mutations, etc.
 - `useCountdown.js` — reactive countdown text/class for a deadline ref.
 - `useDebouncedRef.js` — `useDebouncedRef(initial, 250)` returns `{local, debounced}` ref pair for search input.
-- `useClaudeAI.js` — `parseNaturalLanguage(text)`, `breakdownGoal(goal, existingTasks)`, `streamWeeklyReport(tasks, stats, {onChunk, onDone, onError})`. Calls `/api/ai/*` endpoints. Stream handles reconnection (up to 2 retries).
+- `useClaudeAI.js` — `parseNaturalLanguage(text)`, `breakdownGoal(goal, existingTasks)`, `streamWeeklyReport(tasks, stats, {onChunk, onDone, onError, onRetry})`. Calls `/api/ai/*` endpoints. `streamWeeklyReport` returns `cancel()` (aborts the fetch, clears pending retry, no callbacks afterwards). On a dropped stream it retries up to 2 times from scratch: it calls `onRetry` so the UI clears what it has shown, because a regenerated report is a different text and must not be spliced onto the old one. There is no `lastCharCount` / server-side skipping.
 
 ### AI Features
 
@@ -148,7 +148,7 @@ Three AI-powered features backed by DeepSeek API:
 
 `.github/workflows/deploy.yml`: on push to main → `npm install` → `vitest run` → `vite build` (with `BASE_PATH=/taskflow/`) → deploy to GitHub Pages via `actions/deploy-pages`.
 
-`.github/workflows/deploy-cloudflare.yml`: on push to main → build → `wrangler pages deploy --branch main`. Skipped (not failed) when the `CLOUDFLARE_API_TOKEN` secret is absent.
+A Cloudflare deploy workflow exists only on the local branch `cloudflare-ci` (pushing `.github/workflows/*` needs a token with `workflow` scope, which this account's token lacks). Until then deploy manually with `npm run deploy:cf`.
 
 Render auto-deploys from main branch: `npm install` → `npm run build` → `npm start`.
 

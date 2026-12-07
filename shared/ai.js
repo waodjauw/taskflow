@@ -122,24 +122,19 @@ export async function runJSONEndpoint(name, body, { apiKey, url, now = new Date(
   }
 }
 
-// 周报接口的输入整理：tasks 必须是数组；lastCharCount 是前端断线重连时已收到的字数
+// 周报接口的输入整理：tasks 必须是数组。
+// 断流重连时前端会清空已显示的内容、从头重新请求一份完整周报，服务端每次都完整生成，不需要知道"上次发到哪了"。
 export function weeklyReportInput(body = {}) {
   const tasks = Array.isArray(body.tasks) ? body.tasks.filter((t) => t && typeof t === "object") : [];
   const stats = body.stats && typeof body.stats === "object" ? body.stats : {};
-  const n = Number(body.lastCharCount);
-  const lastCharCount = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
-  return { tasks, stats, lastCharCount };
+  return { tasks, stats };
 }
 
 // 把 DeepSeek 的 SSE 字节流（data: {"choices":[{"delta":{"content":"..."}}]}）
 // 逐块解析成纯文本片段。网络分包可能把一行切成两半，所以要留一个 buffer 拼行。
-//
-// skipChars：前端重连时会带上 lastCharCount（已经显示了多少字）。服务端无法"续上"上一次生成，
-// 只能重新生成一遍，这里把新结果的前 skipChars 个字丢掉，避免前端把开头重复拼一遍。
-export function createDeltaParser({ skipChars = 0 } = {}) {
+export function createDeltaParser() {
   const decoder = new TextDecoder();
   let buffer = "";
-  let toSkip = skipChars;
 
   function parseLines(lines) {
     const out = [];
@@ -154,14 +149,7 @@ export function createDeltaParser({ skipChars = 0 } = {}) {
       } catch {
         continue; // 跳过解析不了的行
       }
-      if (!content) continue;
-      if (toSkip > 0) {
-        const cut = Math.min(toSkip, content.length);
-        toSkip -= cut;
-        content = content.slice(cut);
-        if (!content) continue;
-      }
-      out.push(content);
+      if (content) out.push(content);
     }
     return out;
   }

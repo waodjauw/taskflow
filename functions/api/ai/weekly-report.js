@@ -17,7 +17,7 @@ import { deepseekConfig } from "../../_lib/guard.js";
 
 export function onRequestPost(context) {
   const { env, data } = context;
-  const { tasks, stats, lastCharCount } = weeklyReportInput(data.body);
+  const { tasks, stats } = weeklyReportInput(data.body);
 
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
@@ -50,7 +50,7 @@ export function onRequestPost(context) {
         signal: upstreamAbort.signal,
       });
 
-      const parser = createDeltaParser({ skipChars: lastCharCount });
+      const parser = createDeltaParser();
       reader = upstream.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
