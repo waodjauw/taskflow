@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 # 限流计数用的 KV。id 不是密钥，可以进仓库；新建方法见 README「部署到 Cloudflare Pages」。
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "9be01d47ab394467b1163e221ff2b07e"
 
 [vars]
 RATE_LIMIT_PER_HOUR = "20"   # 每个 IP 每小时最多调用几次 AI 接口（三个接口合计）
